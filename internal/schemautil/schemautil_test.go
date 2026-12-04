@@ -4,12 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	datasourceschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 )
 
-func TestValidateSchemaReportsAnAttributeWithNoMode(t *testing.T) {
+func TestValidateSchemaReportsAnAttributeThatIsNotRequiredOptionalOrComputed(t *testing.T) {
 	r := schemaResource{attributes: map[string]schema.Attribute{
 		"name": schema.StringAttribute{Required: true},
 		"source": schema.SingleNestedAttribute{Optional: true, Attributes: map[string]schema.Attribute{
@@ -41,6 +43,20 @@ func TestValidateSchemaAcceptsAValidSchema(t *testing.T) {
 	}
 }
 
+func TestValidateDataSourceSchemaReportsAnAttributeThatIsNotRequiredOptionalOrComputed(t *testing.T) {
+	d := schemaDataSource{attributes: map[string]datasourceschema.Attribute{
+		"items": datasourceschema.ListNestedAttribute{Computed: true, NestedObject: datasourceschema.NestedAttributeObject{
+			Attributes: map[string]datasourceschema.Attribute{
+				"name": datasourceschema.StringAttribute{},
+			},
+		}},
+	}}
+
+	diags := ValidateDataSourceSchema(context.Background(), d)
+
+	expectError(t, diags, "items.name must be Required, Optional or Computed")
+}
+
 func expectError(t *testing.T, diags diag.Diagnostics, detail string) {
 	t.Helper()
 	for _, d := range diags.Errors() {
@@ -69,3 +85,15 @@ func (schemaResource) Create(context.Context, resource.CreateRequest, *resource.
 func (schemaResource) Read(context.Context, resource.ReadRequest, *resource.ReadResponse)       {}
 func (schemaResource) Update(context.Context, resource.UpdateRequest, *resource.UpdateResponse) {}
 func (schemaResource) Delete(context.Context, resource.DeleteRequest, *resource.DeleteResponse) {}
+
+// schemaDataSource is a data source whose Schema returns the given attributes.
+type schemaDataSource struct {
+	attributes map[string]datasourceschema.Attribute
+}
+
+func (d schemaDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+	resp.Schema = datasourceschema.Schema{Attributes: d.attributes}
+}
+func (schemaDataSource) Metadata(context.Context, datasource.MetadataRequest, *datasource.MetadataResponse) {
+}
+func (schemaDataSource) Read(context.Context, datasource.ReadRequest, *datasource.ReadResponse) {}

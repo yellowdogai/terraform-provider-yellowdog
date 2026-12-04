@@ -169,9 +169,12 @@ func (p *YellowdogProvider) Resources(ctx context.Context) []func() resource.Res
 	return append(
 		p.generatedResources(ctx),
 		account.NewGroupApplicationResource,
+		account.NewGroupUserResource,
 	)
 }
 
 func (p *YellowdogProvider) DataSources(_ context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{}
+	return []func() datasource.DataSource{
+		account.NewUsersDataSource,
+	}
 }

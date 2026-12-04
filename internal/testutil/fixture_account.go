@@ -2,9 +2,11 @@ package testutil
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/yellowdogai/yellowdog-sdk-go/account"
+	"github.com/yellowdogai/yellowdog-sdk-go/model"
 	"github.com/yellowdogai/yellowdog-sdk-go/optional"
 )
 
@@ -64,4 +66,45 @@ func Application(t *testing.T) string {
 		}
 	})
 	return id
+}
+
+// User returns the ID of the user that platform-qa's seed_account script creates. The tests can't create the users
+// directly because applications are not allowed to add and delete them.
+func User(t *testing.T, n int) string {
+	t.Helper()
+	return user(t, n).GetId()
+}
+
+// UserEmail returns the email of the user that User returns the ID of.
+func UserEmail(t *testing.T, n int) string {
+	t.Helper()
+	internalUser, ok := user(t, n).(*model.InternalUser)
+	if !ok {
+		t.Fatalf("User fixture %d is not an internal user", n)
+	}
+	email, ok := internalUser.Email.Get()
+	if !ok {
+		t.Fatalf("User fixture %d has no email", n)
+	}
+	return email
+}
+
+func user(t *testing.T, n int) model.User {
+	t.Helper()
+	skipUnlessAcceptance(t)
+
+	client := testAccClient(t)
+	name := fmt.Sprintf("terraform-provider-acc-test-%d", n)
+
+	users, err := client.Account.GetUsers(&account.UserSearch{Name: optional.Of(name)}).ListAll(context.Background())
+	if err != nil {
+		t.Fatalf("Failed to search for user fixture %s: %v", name, err)
+	}
+	for _, user := range users {
+		if user.GetName() == name {
+			return user
+		}
+	}
+	t.Fatalf("User fixture %s not found. Run platform-qa's scripts/seed_account against the test account.", name)
+	return nil
 }
