@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/yellowdogai/terraform-provider-yellowdog/internal/service/account"
+	"github.com/yellowdogai/terraform-provider-yellowdog/internal/service/keyring"
 	yellowdog "github.com/yellowdogai/yellowdog-sdk-go"
 )
 
@@ -170,6 +171,7 @@ func (p *YellowdogProvider) Resources(ctx context.Context) []func() resource.Res
 		p.generatedResources(ctx),
 		account.NewGroupApplicationResource,
 		account.NewGroupUserResource,
+		keyring.NewKeyringApplicationAccessResource,
 	)
 }
 

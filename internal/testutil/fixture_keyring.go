@@ -25,3 +25,15 @@ func Keyring(t *testing.T) string {
 	})
 	return name
 }
+
+// RevokeApplicationAccessToKeyring revokes the application's access to the keyring directly through the SDK, as a
+// change made outside Terraform.
+func RevokeApplicationAccessToKeyring(t *testing.T, keyringName string, applicationId string) {
+	t.Helper()
+
+	client := testAccClient(t)
+
+	if _, err := client.Keyring.RevokeApplicationAccessToKeyring(context.Background(), keyringName, applicationId); err != nil {
+		t.Fatalf("Failed to revoke application %s's access to keyring %s: %v", applicationId, keyringName, err)
+	}
+}

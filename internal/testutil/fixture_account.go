@@ -40,6 +40,20 @@ func Group(t *testing.T) string {
 // Application creates an application directly through the SDK and returns its ID, deleting it when the test finishes.
 func Application(t *testing.T) string {
 	t.Helper()
+	return ApplicationWithApiKey(t).Id
+}
+
+// ApplicationFixture is an application ApplicationWithApiKey created, with its API key.
+type ApplicationFixture struct {
+	Id        string
+	ApiKey    string
+	ApiSecret string
+}
+
+// ApplicationWithApiKey creates an application directly through the SDK and returns it with its API key, deleting it
+// when the test finishes.
+func ApplicationWithApiKey(t *testing.T) ApplicationFixture {
+	t.Helper()
 	skipUnlessAcceptance(t)
 
 	client := testAccClient(t)
@@ -65,7 +79,12 @@ func Application(t *testing.T) string {
 			t.Errorf("Failed to delete application fixture %s: %v", id, err)
 		}
 	})
-	return id
+
+	apiKey, ok := resp.ApiKey.Get()
+	if !ok {
+		t.Fatal("Application fixture was created without an API key")
+	}
+	return ApplicationFixture{Id: id, ApiKey: apiKey.Id.Or(""), ApiSecret: apiKey.Secret.Or("")}
 }
 
 // User returns the ID of the user that platform-qa's seed_account script creates. The tests can't create the users
