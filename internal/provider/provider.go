@@ -177,6 +177,7 @@ func (p *YellowdogProvider) Resources(ctx context.Context) []func() resource.Res
 
 func (p *YellowdogProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
+		account.NewRoleDataSource,
 		account.NewUsersDataSource,
 	}
 }
